@@ -1,0 +1,95 @@
+"""CSV loading for rainfall, zones and riders."""
+
+from __future__ import annotations
+
+import csv
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+
+@dataclass
+class RainfallRecord:
+    timestamp: datetime
+    zone_id: str
+    rainfall_mm: float | None
+    raw_value: float | None
+    unit: str
+
+
+@dataclass
+class Zone:
+    zone_id: str
+    zone_name: str
+    city: str
+    risk_score: float
+    base_premium_monthly: float
+    weekly_payout_cap: float
+    members: int
+
+
+@dataclass
+class Rider:
+    rider_id: str
+    zone_id: str
+    platform: str
+    subsidy_eligible: bool
+    earnings_daily: float
+
+
+_UNIT_FACTORS = {"mm": 1.0, "cm": 1.0, "in": 25.4}
+
+
+def _parse_bool(value: str) -> bool:
+    return bool(value.strip())
+
+
+def _to_mm(value: float, unit: str) -> float:
+    return value * _UNIT_FACTORS.get(unit or "mm", 1.0)
+
+
+def parse_rainfall_row(row: dict) -> RainfallRecord:
+    ts = datetime.fromisoformat(row["timestamp"].strip())
+    zone_id = row["zone_id"].strip()
+    unit = row.get("rainfall_unit") or "mm"
+    raw_value = float(row.get("rainfall_mm") or 0)
+    return RainfallRecord(ts, zone_id, _to_mm(raw_value, unit), raw_value, unit)
+
+
+def load_rainfall(path: str | Path) -> list[RainfallRecord]:
+    with open(path, newline="", encoding="utf-8") as f:
+        return [parse_rainfall_row(r) for r in csv.DictReader(f)]
+
+
+def load_zones(path: str | Path) -> list[Zone]:
+    zones = []
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            zones.append(
+                Zone(
+                    zone_id=r["zone_id"].strip(),
+                    zone_name=r["zone_name"].strip(),
+                    city=r["city"].strip(),
+                    risk_score=float(r["risk_score"]),
+                    base_premium_monthly=float(r["base_premium_monthly"]),
+                    weekly_payout_cap=float(r["weekly_payout_cap"]),
+                    members=int(r["members"]),
+                )
+            )
+    return zones
+
+
+def load_riders(path: str | Path) -> list[Rider]:
+    riders = []
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            riders.append(
+                Rider(
+                    rider_id=r["rider_id"].strip(),
+                    zone_id=r["zone_id"].strip(),
+                    platform=r["platform"].strip(),
+                    subsidy_eligible=_parse_bool(r["subsidy_eligible"]),
+                    earnings_daily=float(r["earnings_daily"]),
+                )
+            )
+    return riders
