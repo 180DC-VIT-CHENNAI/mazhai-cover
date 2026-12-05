@@ -2,6 +2,7 @@
 
 #TEST DOOMBOT 
 #TEST PR 2
+#test 3
 Mazhai (மழை) means "rain" in Tamil. Mazhai Cover is parametric rain insurance for gig delivery
 riders in Chennai: when rainfall in a rider's zone crosses the trigger, every covered rider in that
 zone is paid automatically, with no claim to file.
